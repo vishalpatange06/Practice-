@@ -1,0 +1,285 @@
+{
+  "entities": {
+    "BakeryProfile": {
+      "title": "Bakery Profile",
+      "description": "Owner-scoped bakery configuration, daily targets, and opening cash settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the bakery owner.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bakeryName": {
+          "type": "string",
+          "description": "Display name of the bakery.",
+          "maxLength": 80,
+          "minLength": 1
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Owner or manager name.",
+          "maxLength": 80,
+          "minLength": 1
+        },
+        "location": {
+          "type": "string",
+          "description": "Neighborhood or city of the bakery.",
+          "maxLength": 100
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency code (fixed to INR).",
+          "enum": ["INR"]
+        },
+        "dailyExpenseTarget": {
+          "type": "number",
+          "description": "Target maximum daily expense in INR."
+        },
+        "monthlyRevenueGoal": {
+          "type": "number",
+          "description": "Monthly income goal in INR."
+        },
+        "openingCashBalance": {
+          "type": "number",
+          "description": "Default morning cash float in the register in INR."
+        },
+        "sampleSeeded": {
+          "type": "boolean",
+          "description": "Prevents duplicate seeding of sample transactions."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "bakeryName",
+        "ownerName",
+        "location",
+        "currency",
+        "dailyExpenseTarget",
+        "monthlyRevenueGoal",
+        "openingCashBalance",
+        "sampleSeeded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LedgerEntry": {
+      "title": "Ledger Entry",
+      "description": "Individual daily income or expense transaction in Indian Rupees (INR).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "description": "Whether the entry is bakery income or an expense.",
+          "enum": ["income", "expense"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Short item or sale summary.",
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "category": {
+          "type": "string",
+          "description": "Income or expense category.",
+          "maxLength": 48,
+          "minLength": 1
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive amount in Indian Rupees (INR)."
+        },
+        "paymentMode": {
+          "type": "string",
+          "description": "Method of payment received or spent.",
+          "enum": ["Cash", "UPI", "Card", "Bank Transfer"]
+        },
+        "date": {
+          "type": "string",
+          "description": "Transaction date in YYYY-MM-DD format.",
+          "maxLength": 10,
+          "minLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "vendorOrSource": {
+          "type": "string",
+          "description": "Supplier name for expenses or customer/channel for income.",
+          "maxLength": 80
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional invoice reference or baker notes.",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "type",
+        "title",
+        "category",
+        "amount",
+        "paymentMode",
+        "date",
+        "vendorOrSource",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CategoryBudget": {
+      "title": "Category Budget",
+      "description": "Monthly spending cap in INR for a bakery expense category.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "description": "Expense category name.",
+          "maxLength": 48,
+          "minLength": 1
+        },
+        "monthlyLimit": {
+          "type": "number",
+          "description": "Monthly spending limit in INR."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerId", "category", "monthlyLimit", "createdAt", "updatedAt"]
+    },
+    "DailyClosing": {
+      "title": "Daily Cash Closing",
+      "description": "End-of-day cash drawer reconciliation record in INR.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Closing date in YYYY-MM-DD format.",
+          "maxLength": 10,
+          "minLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "openingCash": {
+          "type": "number",
+          "description": "Starting cash in drawer at open in INR."
+        },
+        "cashSales": {
+          "type": "number",
+          "description": "Cash income logged for the day in INR."
+        },
+        "cashExpenses": {
+          "type": "number",
+          "description": "Cash expenses paid from drawer for the day in INR."
+        },
+        "expectedCash": {
+          "type": "number",
+          "description": "openingCash + cashSales - cashExpenses."
+        },
+        "countedCash": {
+          "type": "number",
+          "description": "Physical cash counted at closing in INR."
+        },
+        "variance": {
+          "type": "number",
+          "description": "countedCash - expectedCash."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional note explaining variance.",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "openingCash",
+        "cashSales",
+        "cashExpenses",
+        "expectedCash",
+        "countedCash",
+        "variance",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/BakeryProfile" },
+      "description": "Private bakery profile and targets scoped strictly to the owning user."
+    },
+    "/users/{userId}/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/LedgerEntry" },
+      "description": "Daily bakery income and expense entries in INR owned by the user."
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/CategoryBudget" },
+      "description": "Monthly INR expense budgets per category owned by the user."
+    },
+    "/users/{userId}/closings/{closingId}": {
+      "schema": { "$ref": "#/entities/DailyClosing" },
+      "description": "Daily cash drawer closing records in INR owned by the user."
+    }
+  }
+}

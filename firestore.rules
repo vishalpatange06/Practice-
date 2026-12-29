@@ -1,0 +1,357 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function hasParentProfile(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Validation Blueprints (No existing() or diff() inside helpers) ---
+    function isValidBakeryProfile(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'bakeryName',
+        'ownerName',
+        'location',
+        'currency',
+        'dailyExpenseTarget',
+        'monthlyRevenueGoal',
+        'openingCashBalance',
+        'sampleSeeded',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'bakeryName',
+        'ownerName',
+        'location',
+        'currency',
+        'dailyExpenseTarget',
+        'monthlyRevenueGoal',
+        'openingCashBalance',
+        'sampleSeeded',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ownerId is string &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.bakeryName is string && data.bakeryName.size() >= 1 && data.bakeryName.size() <= 80 &&
+      data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80 &&
+      data.location is string && data.location.size() <= 100 &&
+      data.currency == 'INR' &&
+      data.dailyExpenseTarget is number && data.dailyExpenseTarget >= 0 && data.dailyExpenseTarget <= 10000000 &&
+      data.monthlyRevenueGoal is number && data.monthlyRevenueGoal >= 0 && data.monthlyRevenueGoal <= 100000000 &&
+      data.openingCashBalance is number && data.openingCashBalance >= 0 && data.openingCashBalance <= 10000000 &&
+      data.sampleSeeded is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidLedgerEntry(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'type',
+        'title',
+        'category',
+        'amount',
+        'paymentMode',
+        'date',
+        'vendorOrSource',
+        'notes',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'type',
+        'title',
+        'category',
+        'amount',
+        'paymentMode',
+        'date',
+        'vendorOrSource',
+        'notes',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ownerId is string &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      (data.type == 'income' || data.type == 'expense') &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+      data.category is string && data.category.size() >= 1 && data.category.size() <= 48 &&
+      data.amount is number && data.amount > 0 && data.amount <= 10000000 &&
+      (data.paymentMode == 'Cash' || data.paymentMode == 'UPI' || data.paymentMode == 'Card' || data.paymentMode == 'Bank Transfer') &&
+      isValidDateString(data.date) &&
+      data.vendorOrSource is string && data.vendorOrSource.size() <= 80 &&
+      data.notes is string && data.notes.size() <= 300 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCategoryBudget(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'category',
+        'monthlyLimit',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'category',
+        'monthlyLimit',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ownerId is string &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.category is string && data.category.size() >= 1 && data.category.size() <= 48 &&
+      data.monthlyLimit is number && data.monthlyLimit >= 0 && data.monthlyLimit <= 10000000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidDailyClosing(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'date',
+        'openingCash',
+        'cashSales',
+        'cashExpenses',
+        'expectedCash',
+        'countedCash',
+        'variance',
+        'notes',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'date',
+        'openingCash',
+        'cashSales',
+        'cashExpenses',
+        'expectedCash',
+        'countedCash',
+        'variance',
+        'notes',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ownerId is string &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      isValidDateString(data.date) &&
+      data.openingCash is number && data.openingCash >= 0 && data.openingCash <= 10000000 &&
+      data.cashSales is number && data.cashSales >= 0 && data.cashSales <= 10000000 &&
+      data.cashExpenses is number && data.cashExpenses >= 0 && data.cashExpenses <= 10000000 &&
+      data.expectedCash is number && data.expectedCash >= -10000000 && data.expectedCash <= 20000000 &&
+      data.countedCash is number && data.countedCash >= 0 && data.countedCash <= 20000000 &&
+      data.variance is number && data.variance >= -20000000 && data.variance <= 20000000 &&
+      data.notes is string && data.notes.size() <= 240 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // --- Bakery Profile (Strictly Owner-Only) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerified() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidBakeryProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidBakeryProfile(incoming()) &&
+        isVerified() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'bakeryName',
+            'ownerName',
+            'location',
+            'dailyExpenseTarget',
+            'monthlyRevenueGoal',
+            'openingCashBalance',
+            'updatedAt'
+          ]) ||
+          (
+            existing().sampleSeeded == false &&
+            incoming().sampleSeeded == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['sampleSeeded', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+
+      // --- Daily Income & Expense Ledger Entries ---
+      match /entries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(entryId) &&
+          isValidLedgerEntry(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasParentProfile(userId);
+
+        allow update: if isValidLedgerEntry(incoming()) &&
+          isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(entryId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'type',
+            'title',
+            'category',
+            'amount',
+            'paymentMode',
+            'date',
+            'vendorOrSource',
+            'notes',
+            'updatedAt'
+          ]) &&
+          hasParentProfile(userId);
+
+        allow delete: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(entryId) &&
+          existing().ownerId == request.auth.uid &&
+          hasParentProfile(userId);
+      }
+
+      // --- Monthly Expense Category Budgets ---
+      match /budgets/{budgetId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(budgetId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(budgetId) &&
+          isValidCategoryBudget(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasParentProfile(userId);
+
+        allow update: if isValidCategoryBudget(incoming()) &&
+          isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(budgetId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().category == existing().category &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'monthlyLimit',
+            'updatedAt'
+          ]) &&
+          hasParentProfile(userId);
+
+        allow delete: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(budgetId) &&
+          existing().ownerId == request.auth.uid &&
+          hasParentProfile(userId);
+      }
+
+      // --- Daily Cash Drawer Closings ---
+      match /closings/{closingId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(closingId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(closingId) &&
+          isValidDailyClosing(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasParentProfile(userId);
+
+        allow update: if isValidDailyClosing(incoming()) &&
+          isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(closingId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().date == existing().date &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'openingCash',
+            'cashSales',
+            'cashExpenses',
+            'expectedCash',
+            'countedCash',
+            'variance',
+            'notes',
+            'updatedAt'
+          ]) &&
+          hasParentProfile(userId);
+
+        allow delete: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(closingId) &&
+          existing().ownerId == request.auth.uid &&
+          hasParentProfile(userId);
+      }
+    }
+  }
+}

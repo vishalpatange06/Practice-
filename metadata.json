@@ -1,0 +1,6 @@
+{
+  "name": "Velvet Crumb — Bakery Income & Expense Ledger",
+  "description": "Track daily bakery sales, ingredient expenses, budgets, and cash drawer closings in Indian Rupees (₹) with cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
